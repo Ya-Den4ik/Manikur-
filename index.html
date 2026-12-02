@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Манікюр Вишневе — Онлайн-запис</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #FFF9FA;
+      --card: #FFFFFF;
+      --primary: #D65A7E;
+      --primary-dark: #B84366;
+      --primary-soft: #FCEEF2;
+      --text: #2B2125;
+      --muted: #7C6A70;
+      --border: #F0DFE4;
+      --green-bg: #EBF9F1;
+      --green-text: #1E7E48;
+      --green-border: #B8E8CC;
+      --yellow-bg: #FFF9E6;
+      --yellow-text: #9A6B00;
+      --yellow-border: #F5DC8E;
+      --red-bg: #FDECEC;
+      --red-text: #B92B2B;
+      --red-border: #F5BABA;
+      --gray-bg: #F1EFF0;
+      --gray-text: #665C60;
+      --gray-border: #DCD6D8;
+      --shadow: 0 4px 16px rgba(43, 33, 37, 0.06);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0 0 84px 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Header */
+    .app-header {
+      background: linear-gradient(135deg, #D65A7E 0%, #E8839E 100%);
+      color: #fff;
+      padding: 16px 16px 18px;
+      border-bottom-left-radius: 22px;
+      border-bottom-right-radius: 22px;
+      box-shadow: 0 4px 14px rgba(214, 90, 126, 0.25);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .studio-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.2px;
+    }
+
+    .studio-sub {
+      font-size: 12px;
+      opacity: 0.92;
+      margin-top: 2px;
+    }
+
+    .user-pill {
+      background: rgba(255, 255, 255, 0.22);
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Container & Views */
+    .container {
+      padding: 14px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+      animation: fadeIn 0.18s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards & Typography */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .legend-item {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .l-green { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); }
+    .l-yellow { background: var(--yellow-bg); color: var(--yellow-text); border: 1px solid var(--yellow-border); }
+    .l-red { background: var(--red-bg); color: var(--red-text); border: 1px solid var(--red-border); }
+    .l-gray { background: var(--gray-bg); color: var(--gray-text); border: 1px solid var(--gray-border); }
+
+    /* Date Scroller */
+    .date-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .date-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+      flex: 1;
+    }
+
+    .date-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .date-chip {
+      min-width: 58px;
+      padding: 8px 6px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      text-align: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .date-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(214, 90, 126, 0.3);
+    }
+
+    .date-chip .dow {
+      font-size: 11px;
+      opacity: 0.8;
+      text-transform: uppercase;
+    }
+
+    .date-chip .dom {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 2px 0;
+    }
+
+    .date-chip .mon {
+      font-size: 11px;
+      opacity: 0.85;
+    }
+
+    .date-picker-btn {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 10px;
+      font-size: 18px;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .date-picker-btn input[type="date"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* Slots Grid */
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .slot-card {
+      border-radius: 14px;
+      padding: 12px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 78px;
+    }
+
+    .slot-card:active {
+      transform: scale(0.98);
+    }
+
+    .slot-card.free {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green-text);
+    }
+
+    .slot-card.pending {
+      background: var(--yellow-bg);
+      border-color: var(--yellow-border);
+      color: var(--yellow-text);
+    }
+
+    .slot-card.confirmed {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red-text);
+    }
+
+    .slot-card.blocked {
+      background: var(--gray-bg);
+      border-color: var(--gray-border);
+      color: var(--gray-text);
+    }
+
+    .slot-card.locked {
+      cursor: not-allowed;
+      opacity: 0.92;
+    }
+
+    .slot-time {
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .slot-status {
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .slot-meta {
+      font-size: 11px;
+      opacity: 0.85;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 13px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      text-decoration: none;
+    }
+
+    .btn:active {
+      opacity: 0.85;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(214, 90, 126, 0.25);
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-green {
+      background: #239655;
+      color: #fff;
+    }
+
+    .btn-red {
+      background: #D63B3B;
+      color: #fff;
+    }
+
+    .btn-gray {
+      background: #E5E0E2;
+      color: #463D40;
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .input:focus, .textarea:focus, .select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* Pills */
+    .pills-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .pill {
+      padding: 8px 13px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Checkboxes */
+    .checkbox-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .checkbox-card input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .checkbox-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .checkbox-desc {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Gallery Grid */
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .photo-item {
+      background: var(--card);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      position: relative;
+    }
+
+    .photo-item img {
+      width: 100%;
+      height: 165px;
+      object-fit: cover;
+      display: block;
+      cursor: pointer;
+    }
+
+    .photo-info {
+      padding: 8px 10px;
+    }
+
+    .photo-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .photo-caption {
+      font-size: 12px;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .photo-author {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Profile */
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+    }
+
+    .avatar-img {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--primary-soft);
+      border: 2px solid var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--primary);
+      overflow: hidden;
+    }
+
+    .avatar-edit-badge {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      background: var(--primary);
+      color: #fff;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-new { background: #E8F1FF; color: #1D5EC9; }
+    .badge-regular { background: #FFF2D9; color: #9C6200; }
+
+    /* Booking list item */
+    .booking-row {
+      padding: 12px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      margin-bottom: 8px;
+    }
+
+    .booking-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 4px 10px;
+      z-index: 30;
+      box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.04);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+      position: relative;
+      flex: 1;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+    }
+
+    .nav-icon {
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 0;
+      right: 14%;
+      background: #D63B3B;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 10px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(25, 18, 20, 0.55);
+      z-index: 50;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.15s ease;
+    }
+
+    .modal-sheet {
+      background: #fff;
+      width: 100%;
+      max-width: 600px;
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      padding: 18px 16px 26px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .close-btn {
+      background: var(--gray-bg);
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #2B2125;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 100;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+      display: none;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .preview-thumb {
+      width: 100%;
+      max-height: 180px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-top: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .admin-subtabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      background: var(--primary-soft);
+      padding: 4px;
+      border-radius: 14px;
+    }
+
+    .admin-subtab {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .admin-subtab.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <header class="app-header">
+    <div class="header-top">
+      <div>
+        <h1 class="studio-title">💅 Манікюр Вишневе</h1>
+        <div class="studio-sub" id="headerAddress">м. Вишневе • Онлайн-запис</div>
+      </div>
+      <div class="user-pill" id="headerUserRole">Клієнт</div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================== TAB 1: BOOKING ==================== -->
+    <section id="view-booking" class="view active">
+      <div class="card">
+        <div class="section-title">
+          <span>Оберіть дату та зручний час</span>
+        </div>
+
+        <div class="legend">
+          <span class="legend-item l-green">🟢 Вільно</span>
+          <span class="legend-item l-yellow">🟡 Під питанням</span>
+          <span class="legend-item l-red">🔴 Зайнято</span>
+          <span class="legend-item l-gray">⚫ Вихідний</span>
+        </div>
+
+        <div class="date-controls">
+          <div id="dateStrip" class="date-strip"></div>
+          <label class="date-picker-btn" title="Обрати іншу дату">
+            📅
+            <input type="date" id="customDateInput" />
+          </label>
+        </div>
+
+        <div style="font-size:13px; font-weight:700; margin-bottom:10px; color:var(--primary);" id="selectedDateLabel"></div>
+
+        <div id="slotsContainer" class="slots-grid">
+          <div class="empty-state">Завантаження розкладу...</div>
+        </div>
+      </div>
+
+      <div class="card" style="background: var(--primary-soft); border-color: var(--border);">
+        <div style="font-size: 13px; font-weight: 700; margin-bottom: 4px;">Як працює запис?</div>
+        <div style="font-size: 12px; color: var(--muted);">
+          Натисніть на <b>🟢 вільний час</b>, оберіть процедуру (манікюр або педикюр) та залиште номер телефону. Час стане <b>🟡 під питанням</b>, і майстер зателефонує вам для підтвердження.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: GALLERY ==================== -->
+    <section id="view-gallery" class="view">
+      <div class="card">
+        <div class="section-title">
+          <span>Галерея робіт студії</span>
+          <button class="btn btn-primary btn-sm" style="width:auto;" onclick="openUploadModal('gallery')">+ Додати фото</button>
+        </div>
+
+        <div class="pills-row" id="galleryFilters">
+          <button class="pill active" onclick="setGalleryFilter('all', this)">Усі роботи</button>
+          <button class="pill" onclick="setGalleryFilter('Манікюр', this)">💅 Манікюр</button>
+          <button class="pill" onclick="setGalleryFilter('Педикюр', this)">🦶 Педикюр</button>
+        </div>
+
+        <div id="galleryGrid" class="photo-grid">
+          <div class="empty-state">Завантаження галереї...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PROFILE ==================== -->
+    <section id="view-profile" class="view">
+      <div class="card">
+        <div class="profile-header">
+          <div class="avatar-wrap">
+            <div id="profileAvatar" class="avatar-img">👤</div>
+            <label class="avatar-edit-badge" title="Завантажити своє фото">
+              📷
+              <input type="file" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
+            </label>
+          </div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:17px; font-weight:800;" id="profileNameDisplay">Клієнт</div>
+            <div style="font-size:12px; color:var(--muted);" id="profileUsernameDisplay"></div>
+            <div style="margin-top:5px;" id="profileStatusBadge"></div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <div class="form-group">
+            <label class="form-label">Ваше ім'я</label>
+            <input type="text" id="profNameInput" class="input" placeholder="Як до вас звертатися?" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Номер телефону (для зв'язку майстра)</label>
+            <input type="tel" id="profPhoneInput" class="input" placeholder="+380..." />
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="saveProfileDetails()">💾 Зберегти профіль</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Мої записи</span>
+        </div>
+        <div id="myBookingsList">
+          <div class="empty-state">У вас поки немає записів</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Мій фотоальбом (До / Після)</span>
+          <button class="btn btn-soft btn-sm" style="width:auto;" onclick="openUploadModal('profile')">+ Фото нігтів</button>
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+          Тут зберігаються ваші фото поточного та готового манікюру. Їх бачите лише ви та майстер (якщо ви самі не поділитеся ними в галерею чи чат).
+        </div>
+        <div id="myPhotosGrid" class="photo-grid">
+          <div class="empty-state">Альбом порожній</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: STUDIO ==================== -->
+    <section id="view-studio" class="view">
+      <div class="card">
+        <div class="section-title">📍 Про студію у м. Вишневе</div>
+        <p style="font-size:13px; margin:0 0 10px;">
+          Затишне манікюрне крісло у місті <b>Вишневе</b>. Стерильний інструмент, якісні матеріали та турбота про ваші ручки й ніжки.
+        </p>
+        <div style="background:var(--bg); padding:10px 12px; border-radius:12px; font-size:13px; margin-bottom:10px;">
+          <div><b>Адреса:</b> <span id="studioAddressText">м. Вишневе</span></div>
+          <div style="margin-top:4px;"><b>Графік слотів:</b> <span id="studioHoursText">09:00 – 19:00</span></div>
+        </div>
+
+        <div class="section-title" style="margin-top:14px;">💳 Орієнтовний прайс</div>
+        <div class="booking-row" style="display:flex; justify-content:space-between;">
+          <span>💅 Манікюр (покриття / укріплення)</span>
+          <b id="priceManicureText">від 600 грн</b>
+        </div>
+        <div class="booking-row" style="display:flex; justify-content:space-between;">
+          <span>🦶 Педикюр</span>
+          <b id="pricePedicureText">від 750 грн</b>
+        </div>
+        <div class="booking-row" style="display:flex; justify-content:space-between;">
+          <span>✨ Комплекс (Манікюр + Педикюр)</span>
+          <b id="priceComplexText">від 1250 грн</b>
+        </div>
+
+        <div style="margin-top:14px; display:flex; flex-direction:column; gap:8px;">
+          <a id="groupLinkBtn" href="#" target="_blank" class="btn btn-primary" style="display:none;">💬 Відкрити загальний чат студії</a>
+          <a href="https://t.me/Manikur_vyshneve_bot" target="_blank" class="btn btn-soft">🤖 Перейти в чат бота</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: ADMIN ==================== -->
+    <section id="view-admin" class="view">
+      <div class="admin-subtabs">
+        <button class="admin-subtab active" onclick="switchAdminSubtab('schedule', this)">📅 Розклад</button>
+        <button class="admin-subtab" onclick="switchAdminSubtab('pending', this)">🟡 Заявки (<span id="pendingSubCount">0</span>)</button>
+        <button class="admin-subtab" onclick="switchAdminSubtab('settings', this)">⚙️ Налаштування</button>
+      </div>
+
+      <!-- Admin Subtab 1: Schedule -->
+      <div id="admin-sub-schedule">
+        <div class="card">
+          <div class="section-title">
+            <span>Керування днем</span>
+            <button class="btn btn-gray btn-sm" style="width:auto;" onclick="toggleFullDayBlock()">⚫ Закрити весь день</button>
+          </div>
+          <div class="date-controls">
+            <div id="adminDateStrip" class="date-strip"></div>
+            <label class="date-picker-btn">
+              📅
+              <input type="date" id="adminCustomDateInput" />
+            </label>
+          </div>
+          <div style="font-size:13px; font-weight:700; margin-bottom:10px; color:var(--primary);" id="adminSelectedDateLabel"></div>
+          <div id="adminSlotsList"></div>
+        </div>
+      </div>
+
+      <!-- Admin Subtab 2: Pending Requests -->
+      <div id="admin-sub-pending" style="display:none;">
+        <div class="card">
+          <div class="section-title">🟡 Заявки, що очікують дзвінка</div>
+          <div id="adminPendingList">
+            <div class="empty-state">Нових заявок немає</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Subtab 3: Studio Settings -->
+      <div id="admin-sub-settings" style="display:none;">
+        <div class="card">
+          <div class="section-title">⚙️ Налаштування студії та прайсу</div>
+          <div class="form-group">
+            <label class="form-label">Адреса студії у Вишневому</label>
+            <input type="text" id="setAddress" class="input" placeholder="м. Вишневе, вул..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Посилання на загальну групу Telegram (необов'язково)</label>
+            <input type="url" id="setGroupUrl" class="input" placeholder="https://t.me/+..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ціна: Манікюр</label>
+            <input type="text" id="setPriceManicure" class="input" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ціна: Педикюр</label>
+            <input type="text" id="setPricePedicure" class="input" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ціна: Комплекс (Манікюр + Педикюр)</label>
+            <input type="text" id="setPriceComplex" class="input" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Робочі слоти часу (через кому)</label>
+            <input type="text" id="setWorkSlots" class="input" placeholder="09:00, 11:00, 13:00, 15:00, 17:00, 19:00" />
+          </div>
+          <button class="btn btn-primary" onclick="saveStudioSettings()">💾 Зберегти налаштування</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== BOTTOM NAVIGATION ==================== -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('booking', this)">
+      <span class="nav-icon">📅</span>
+      <span>Запис</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('gallery', this)">
+      <span class="nav-icon">🖼</span>
+      <span>Галерея</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('profile', this)">
+      <span class="nav-icon">👤</span>
+      <span>Профіль</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('studio', this)">
+      <span class="nav-icon">📍</span>
+      <span>Студія</span>
+    </button>
+    <button class="nav-btn" id="navAdminBtn" style="display:none;" onclick="switchTab('admin', this)">
+      <span class="nav-icon">⚙️</span>
+      <span>Адмін</span>
+      <span class="nav-badge" id="navPendingBadge" style="display:none;">0</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL 1: CLIENT BOOKING ==================== -->
+  <div id="bookingModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">Запис на прийом</h3>
+        <button class="close-btn" onclick="closeModal('bookingModal')">✕</button>
+      </div>
+
+      <div style="background:var(--primary-soft); padding:10px 12px; border-radius:12px; margin-bottom:12px; font-size:13px;">
+        📅 Дата та час: <b id="modalSlotSummary"></b>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Оберіть процедуру</label>
+        <div class="pills-row" id="bookingServicePills">
+          <button type="button" class="pill active" onclick="selectBookingService('Манікюр', this)">💅 Манікюр</button>
+          <button type="button" class="pill" onclick="selectBookingService('Педикюр', this)">🦶 Педикюр</button>
+          <button type="button" class="pill" onclick="selectBookingService('Манікюр + Педикюр', this)">✨ Комплекс</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Ваше ім'я</label>
+        <input type="text" id="bookNameInput" class="input" placeholder="Введіть ваше ім'я" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Номер телефону (майстер зателефонує для уточнення)</label>
+        <input type="tel" id="bookPhoneInput" class="input" placeholder="+380 XX XXX XX XX" />
+        <button type="button" class="btn btn-soft btn-sm" style="margin-top:6px;" onclick="shareTelegramContact()">
+          📱 Підтягнути номер з Telegram
+        </button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Фото поточного манікюру (за бажанням, щоб майстер бачив стан нігтів)</label>
+        <input type="file" id="bookCurrentNailsFile" accept="image/*" class="input" onchange="previewImage(event, 'bookNailsPreview')" />
+        <img id="bookNailsPreview" class="preview-thumb" style="display:none;" />
+      </div>
+
+      <button type="button" id="submitBookingBtn" class="btn btn-primary" onclick="submitClientBooking()">
+        🟡 Залишити заявку на цей час
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: UPLOAD PHOTO (GALLERY / PROFILE / GROUP) ==================== -->
+  <div id="uploadModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">Завантажити фото</h3>
+        <button class="close-btn" onclick="closeModal('uploadModal')">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Оберіть фотографію</label>
+        <input type="file" id="uploadPhotoFile" accept="image/*" class="input" onchange="previewImage(event, 'uploadPhotoPreview')" />
+        <img id="uploadPhotoPreview" class="preview-thumb" style="display:none;" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Категорія процедури</label>
+        <div class="pills-row">
+          <button type="button" class="pill active" id="upSrvManicure" onclick="selectUploadService('Манікюр', this)">💅 Манікюр</button>
+          <button type="button" class="pill" id="upSrvPedicure" onclick="selectUploadService('Педикюр', this)">🦶 Педикюр</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Тип фото для вашого профілю</label>
+        <select id="uploadPhotoType" class="select">
+          <option value="result">✨ Готовий манікюр (результат роботи)</option>
+          <option value="current">🔍 Поточний манікюр (перед візитом)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Підпис або відгук (необов'язково)</label>
+        <input type="text" id="uploadCaptionInput" class="input" placeholder="Наприклад: Новий нюд від майстра 💅" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Куди додати це фото? (можна обрати кілька варіантів)</label>
+
+        <label class="checkbox-card">
+          <input type="checkbox" id="chkSaveProfile" checked />
+          <div>
+            <div class="checkbox-title">👤 Зберегти у мій профіль</div>
+            <div class="checkbox-desc">Буде у вашому особистому альбомі (бачите лише ви та майстер)</div>
+          </div>
+        </label>
+
+        <label class="checkbox-card">
+          <input type="checkbox" id="chkSaveGallery" checked />
+          <div>
+            <div class="checkbox-title">🖼 Опублікувати в загальну галерею</div>
+            <div class="checkbox-desc">З'явиться у вкладці «Галерея» для всіх користувачів бота</div>
+          </div>
+        </label>
+
+        <label class="checkbox-card">
+          <input type="checkbox" id="chkSendGroup" checked />
+          <div>
+            <div class="checkbox-title">💬 Надіслати в загальний чат (групу)</div>
+            <div class="checkbox-desc">Бот автоматично опублікує фото у спільну групу студії</div>
+          </div>
+        </label>
+      </div>
+
+      <button type="button" id="submitUploadBtn" class="btn btn-primary" onclick="submitPhotoUpload()">
+        📤 Завантажити та поділитися
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: ADMIN SLOT EDITOR ==================== -->
+  <div id="adminSlotModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="adminSlotTitle">Керування слотом</h3>
+        <button class="close-btn" onclick="closeModal('adminSlotModal')">✕</button>
+      </div>
+
+      <div id="adminExistingBookingsBox" style="margin-bottom:14px;"></div>
+
+      <div style="border-top:1px solid var(--border); padding-top:12px;">
+        <div style="font-size:13px; font-weight:800; margin-bottom:8px;">
+          🔴 Записати клієнта вручну (пріоритет адміністратора)
+        </div>
+        <div style="font-size:11px; color:var(--muted); margin-bottom:10px;">
+          Якщо на цей час була заявка «Під питанням», вона автоматично скасується, а слот стане «Зайнято».
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Послуга</label>
+          <select id="adminManualService" class="select">
+            <option value="Манікюр">💅 Манікюр</option>
+            <option value="Педикюр">🦶 Педикюр</option>
+            <option value="Манікюр + Педикюр">✨ Манікюр + Педикюр</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Ім'я клієнта</label>
+          <input type="text" id="adminManualName" class="input" placeholder="Наприклад: Олена (запис по дзвінку)" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Телефон клієнта</label>
+          <input type="tel" id="adminManualPhone" class="input" placeholder="+380..." />
+        </div>
+
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button type="button" class="btn btn-red" onclick="adminForceBookSlot()">🔴 Поставити «Зайнято»</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-gray btn-sm" onclick="adminBlockSlot()">⚫ Зробити вихідним</button>
+          <button type="button" class="btn btn-green btn-sm" onclick="adminFreeSlot()">🟢 Звільнити час</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: ADMIN CLIENT CARD ==================== -->
+  <div id="clientCardModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">Картка клієнта</h3>
+        <button class="close-btn" onclick="closeModal('clientCardModal')">✕</button>
+      </div>
+      <div id="clientCardContent">Завантаження...</div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: PHOTO LIGHTBOX ==================== -->
+  <div id="lightboxModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('lightboxModal')">
+    <div class="modal-sheet" style="text-align:center;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="lbTitle">Перегляд фото</h3>
+        <button class="close-btn" onclick="closeModal('lightboxModal')">✕</button>
+      </div>
+      <img id="lbImage" src="" style="width:100%; max-height:62vh; object-fit:contain; border-radius:14px; background:#000;" />
+      <div id="lbMeta" style="margin-top:10px; font-size:13px; text-align:left;"></div>
+      <div id="lbActions" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+<script>
+  // ==================== CONFIGURATION ====================
+  const SUPABASE_URL = 'https://vzvekimduzcgytdnbxyv.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_Qo0sZUdlrmRArAdAVGwzsw_Ymyd-ArR';
+  const ADMIN_IDS = [7992460258];
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const tg = window.Telegram?.WebApp;
+
+  if (tg) {
+    tg.ready();
+    tg.expand();
+  }
+
+  // ==================== STATE ====================
+  let currentUser = {
+    id: 0,
+    full_name: 'Гість',
+    username: '',
+    photo_url: ''
+  };
+  let isAdmin = false;
+  let userProfile = null;
+  let studioSettings = {
+    work_slots: ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00'],
+    studio_address: 'м. Вишневе',
+    price_manicure: 'від 600 грн',
+    price_pedicure: 'від 750 грн',
+    price_complex: 'від 1250 грн',
+    group_invite_url: ''
+  };
+
+  let selectedDate = toLocalDateStr(new Date());
+  let adminSelectedDate = toLocalDateStr(new Date());
+  let selectedSlotTime = '';
+  let selectedBookingService = 'Манікюр';
+  let uploadService = 'Манікюр';
+  let galleryFilter = 'all';
+  let adminActiveSlotTime = '';
+  let currentBookingsForDate = [];
+  let adminBookingsForDate = [];
+
+  // ==================== HELPERS ====================
+  function toLocalDateStr(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function formatUkrDate(dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    const months = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+    const days = ['Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', 'Пʼятниця', 'Субота'];
+    return `${d} ${months[m - 1]} (${days[dt.getDay()]})`;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => {
+      el.style.display = 'none';
+    }, 3200);
+  }
+
+  function openModal(id) {
+    document.getElementById(id).classList.add('open');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // Compress image before upload (saves 4G data and speeds up uploads)
+  async function compressImage(file, maxDim = 1280, quality = 0.82) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob((blob) => {
+            resolve(blob || file);
+          }, 'image/jpeg', quality);
+        };
+        img.onerror = () => resolve(file);
+        img.src = e.target.result;
+      };
+      reader.onerror = () => resolve(file);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadFileToStorage(file, folder = 'uploads') {
+    const compressed = await compressImage(file);
+    const fileName = `${folder}/${currentUser.id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
+    const { error } = await sb.storage
+      .from('nails-photos')
+      .upload(fileName, compressed, { contentType: 'image/jpeg', upsert: true });
+    if (error) throw error;
+    const { data } = sb.storage.from('nails-photos').getPublicUrl(fileName);
+    return data.publicUrl;
+  }
+
+  function previewImage(event, imgId) {
+    const file = event.target.files?.[0];
+    const imgEl = document.getElementById(imgId);
+    if (file) {
+      imgEl.src = URL.createObjectURL(file);
+      imgEl.style.display = 'block';
+    } else {
+      imgEl.style.display = 'none';
+    }
+  }
+
+  // ==================== INITIALIZATION ====================
+  async function initApp() {
+    const tgUser = tg?.initDataUnsafe?.user;
+    if (tgUser && tgUser.id) {
+      currentUser = {
+        id: Number(tgUser.id),
+        full_name: [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || 'Клієнт',
+        username: tgUser.username || '',
+        photo_url: tgUser.photo_url || ''
+      };
+    } else {
+      // Fallback for testing outside Telegram
+      let fallbackId = localStorage.getItem('vyshneve_demo_uid');
+      if (!fallbackId) {
+        fallbackId = String(Math.floor(100000000 + Math.random() * 899999999));
+        localStorage.setItem('vyshneve_demo_uid', fallbackId);
+      }
+      currentUser = {
+        id: Number(fallbackId),
+        full_name: 'Клієнт (Браузер)',
+        username: '',
+        photo_url: ''
+      };
+    }
+
+    isAdmin = ADMIN_IDS.includes(currentUser.id);
+    if (isAdmin) {
+      document.getElementById('navAdminBtn').style.display = 'flex';
+      document.getElementById('headerUserRole').textContent = '👑 Майстер / Адмін';
+    } else {
+      document.getElementById('headerUserRole').textContent = currentUser.full_name;
+    }
+
+    await loadStudioSettings();
+    await syncUserProfile();
+
+    renderDateStrip('dateStrip', selectedDate, (d) => {
+      selectedDate = d;
+      loadClientSlots();
+    });
+    document.getElementById('customDateInput').value = selectedDate;
+    document.getElementById('customDateInput').addEventListener('change', (e) => {
+      if (e.target.value) {
+        selectedDate = e.target.value;
+        renderDateStrip('dateStrip', selectedDate, (d) => {
+          selectedDate = d;
+          loadClientSlots();
+        });
+        loadClientSlots();
+      }
+    });
+
+    await loadClientSlots();
+    await loadGallery();
+    await loadMyProfileData();
+
+    if (isAdmin) {
+      renderDateStrip('adminDateStrip', adminSelectedDate, (d) => {
+        adminSelectedDate = d;
+        loadAdminSlots();
+      });
+      document.getElementById('adminCustomDateInput').value = adminSelectedDate;
+      document.getElementById('adminCustomDateInput').addEventListener('change', (e) => {
+        if (e.target.value) {
+          adminSelectedDate = e.target.value;
+          renderDateStrip('adminDateStrip', adminSelectedDate, (d) => {
+            adminSelectedDate = d;
+            loadAdminSlots();
+          });
+          loadAdminSlots();
+        }
+      });
+      await loadAdminSlots();
+      await loadAdminPending();
+    }
+  }
+
+  async function loadStudioSettings() {
+    const { data } = await sb.from('studio_settings').select('*').eq('id', 1).maybeSingle();
+    if (data) {
+      studioSettings = { ...studioSettings, ...data };
+    }
+    document.getElementById('headerAddress').textContent = `${studioSettings.studio_address} • Онлайн-запис`;
+    document.getElementById('studioAddressText').textContent = studioSettings.studio_address;
+    document.getElementById('studioHoursText').textContent = (studioSettings.work_slots || []).join(', ');
+    document.getElementById('priceManicureText').textContent = studioSettings.price_manicure;
+    document.getElementById('pricePedicureText').textContent = studioSettings.price_pedicure;
+    document.getElementById('priceComplexText').textContent = studioSettings.price_complex;
+
+    if (studioSettings.group_invite_url) {
+      const btn = document.getElementById('groupLinkBtn');
+      btn.href = studioSettings.group_invite_url;
+      btn.style.display = 'flex';
+    }
+
+    if (isAdmin) {
+      document.getElementById('setAddress').value = studioSettings.studio_address || '';
+      document.getElementById('setGroupUrl').value = studioSettings.group_invite_url || '';
+      document.getElementById('setPriceManicure').value = studioSettings.price_manicure || '';
+      document.getElementById('setPricePedicure').value = studioSettings.price_pedicure || '';
+      document.getElementById('setPriceComplex').value = studioSettings.price_complex || '';
+      document.getElementById('setWorkSlots').value = (studioSettings.work_slots || []).join(', ');
+    }
+  }
+
+  async function syncUserProfile() {
+    const { data: existing } = await sb
+      .from('profiles')
+      .select('*')
+      .eq('telegram_id', currentUser.id)
+      .maybeSingle();
+
+    if (!existing) {
+      const newProf = {
+        telegram_id: currentUser.id,
+        full_name: currentUser.full_name,
+        username: currentUser.username,
+        avatar_url: currentUser.photo_url || null
+      };
+      const { data: inserted } = await sb.from('profiles').insert(newProf).select().single();
+      userProfile = inserted || newProf;
+    } else {
+      userProfile = existing;
+      if (currentUser.username && existing.username !== currentUser.username) {
+        await sb.from('profiles').update({ username: currentUser.username }).eq('telegram_id', currentUser.id);
+      }
+    }
+  }
+
+  // ==================== NAVIGATION ====================
+  function switchTab(tabName, btnEl) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(`view-${tabName}`).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+
+    if (tabName === 'booking') loadClientSlots();
+    if (tabName === 'gallery') loadGallery();
+    if (tabName === 'profile') loadMyProfileData();
+    if (tabName === 'admin' && isAdmin) {
+      loadAdminSlots();
+      loadAdminPending();
+    }
+  }
+
+  function switchAdminSubtab(sub, btnEl) {
+    document.querySelectorAll('.admin-subtab').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    document.getElementById('admin-sub-schedule').style.display = sub === 'schedule' ? 'block' : 'none';
+    document.getElementById('admin-sub-pending').style.display = sub === 'pending' ? 'block' : 'none';
+    document.getElementById('admin-sub-settings').style.display = sub === 'settings' ? 'block' : 'none';
+    if (sub === 'schedule') loadAdminSlots();
+    if (sub === 'pending') loadAdminPending();
+  }
+
+  // ==================== DATE STRIP ====================
+  function renderDateStrip(containerId, activeDateStr, onSelect) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    const dows = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+    const mons = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
+
+    const today = new Date();
+    let hasActiveInStrip = false;
+
+    for (let i = 0; i < 14; i++) {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+      const iso = toLocalDateStr(d);
+      if (iso === activeDateStr) hasActiveInStrip = true;
+
+      const chip = document.createElement('div');
+      chip.className = 'date-chip' + (iso === activeDateStr ? ' active' : '');
+      chip.innerHTML = `
+        <div class="dow">${i === 0 ? 'Сьог' : dows[d.getDay()]}</div>
+        <div class="dom">${d.getDate()}</div>
+        <div class="mon">${mons[d.getMonth()]}</div>
+      `;
+      chip.onclick = () => {
+        renderDateStrip(containerId, iso, onSelect);
+        onSelect(iso);
+      };
+      container.appendChild(chip);
+    }
+
+    if (!hasActiveInStrip && activeDateStr) {
+      const [y, m, d] = activeDateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const chip = document.createElement('div');
+      chip.className = 'date-chip active';
+      chip.innerHTML = `
+        <div class="dow">${dows[dt.getDay()]}</div>
+        <div class="dom">${dt.getDate()}</div>
+        <div class="mon">${mons[dt.getMonth()]}</div>
+      `;
+      container.prepend(chip);
+    }
+  }
+
+  // ==================== CLIENT CALENDAR & SLOTS ====================
+  async function loadClientSlots() {
+    document.getElementById('selectedDateLabel').textContent = `Розклад на ${formatUkrDate(selectedDate)}`;
+    const container = document.getElementById('slotsContainer');
+
+    const { data: bookings, error } = await sb
+      .from('bookings')
+      .select('*')
+      .eq('booking_date', selectedDate)
+      .neq('status', 'cancelled');
+
+    if (error) {
+      container.innerHTML = '<div class="empty-state">Помилка завантаження розкладу</div>';
+      return;
+    }
+
+    currentBookingsForDate = bookings || [];
+    const slots = studioSettings.work_slots || ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00'];
+    container.innerHTML = '';
+
+    slots.forEach((time) => {
+      const slotBookings = currentBookingsForDate.filter(b => b.booking_time === time);
+      const confirmed = slotBookings.find(b => b.status === 'confirmed');
+      const blocked = slotBookings.find(b => b.status === 'blocked');
+      const pendings = slotBookings.filter(b => b.status === 'pending');
+      const myPending = pendings.find(b => Number(b.client_tg_id) === currentUser.id);
+
+      const card = document.createElement('div');
+
+      if (confirmed) {
+        const isMine = Number(confirmed.client_tg_id) === currentUser.id;
+        card.className = 'slot-card confirmed locked';
+        card.innerHTML = `
+          <div class="slot-time"><span>${time}</span><span>🔴</span></div>
+          <div class="slot-status">${isMine ? 'Ваш запис ✅' : 'Зайнято'}</div>
+          <div class="slot-meta">${isMine ? escapeHtml(confirmed.service) : 'Час заброньовано'}</div>
+        `;
+        card.onclick = () => showToast(isMine ? 'Ваш запис на цей час підтверджено майстром!' : 'Цей час вже зайнято. Оберіть інший зелений слот.');
+      } else if (blocked) {
+        card.className = 'slot-card blocked locked';
+        card.innerHTML = `
+          <div class="slot-time"><span>${time}</span><span>⚫</span></div>
+          <div class="slot-status">Вихідний</div>
+          <div class="slot-meta">Неробочий час</div>
+        `;
+        card.onclick = () => showToast('У цей час майстер не приймає.');
+      } else if (pendings.length > 0) {
+        card.className = 'slot-card pending';
+        card.innerHTML = `
+          <div class="slot-time"><span>${time}</span><span>🟡</span></div>
+          <div class="slot-status">${myPending ? 'Ваша заявка 🟡' : 'Під питанням'}</div>
+          <div class="slot-meta">${myPending ? 'Очікує дзвінка майстра' : 'Є попередня заявка'}</div>
+        `;
+        card.onclick = () => {
+          if (myPending) {
+            showToast('Ви вже залишили заявку на цей час. Майстер скоро зателефонує!');
+          } else {
+            openBookingModal(time, true);
+          }
+        };
+      } else {
+        card.className = 'slot-card free';
+        card.innerHTML = `
+          <div class="slot-time"><span>${time}</span><span>🟢</span></div>
+          <div class="slot-status">Вільно</div>
+          <div class="slot-meta">Натисніть для запису</div>
+        `;
+        card.onclick = () => openBookingModal(time, false);
+      }
+
+      container.appendChild(card);
+    });
+  }
+
+  function openBookingModal(time, isReserve = false) {
+    selectedSlotTime = time;
+    document.getElementById('modalSlotSummary').textContent = `${formatUkrDate(selectedDate)} о ${time}${isReserve ? ' (резервна заявка)' : ''}`;
+    document.getElementById('bookNameInput').value = userProfile?.full_name || currentUser.full_name || '';
+    document.getElementById('bookPhoneInput').value = userProfile?.phone || '';
+    document.getElementById('bookCurrentNailsFile').value = '';
+    document.getElementById('bookNailsPreview').style.display = 'none';
+    openModal('bookingModal');
+  }
+
+  function selectBookingService(service, btn) {
+    selectedBookingService = service;
+    document.querySelectorAll('#bookingServicePills .pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function shareTelegramContact() {
+    if (tg && typeof tg.requestContact === 'function') {
+      tg.requestContact((ok, event) => {
+        const phone = event?.responseUnsafe?.contact?.phone_number;
+        if (phone) {
+          const formatted = phone.startsWith('+') ? phone : `+${phone}`;
+          document.getElementById('bookPhoneInput').value = formatted;
+          showToast('Номер телефону підтягнуто!');
+        } else if (ok) {
+          showToast('Контакт надіслано боту. Якщо поле порожнє — введіть номер вручну.');
+        }
+      });
+    } else {
+      showToast('Введіть номер телефону вручну у поле вище');
+      document.getElementById('bookPhoneInput').focus();
+    }
+  }
+
+  async function submitClientBooking() {
+    const name = document.getElementById('bookNameInput').value.trim();
+    const phone = document.getElementById('bookPhoneInput').value.trim();
+    const fileInput = document.getElementById('bookCurrentNailsFile');
+
+    if (!name) {
+      showToast('Вкажіть, будь ласка, ваше імʼя');
+      return;
+    }
+    if (!phone || phone.length < 7) {
+      showToast('Вкажіть номер телефону, щоб майстер міг зателефонувати');
+      return;
+    }
+
+    const btn = document.getElementById('submitBookingBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Надсилання заявки...';
+
+    try {
+      // Re-check admin priority before saving
+      const { data: conflict } = await sb
+        .from('bookings')
+        .select('id, status')
+        .eq('booking_date', selectedDate)
+        .eq('booking_time', selectedSlotTime)
+        .in('status', ['confirmed', 'blocked'])
+        .maybeSingle();
+
+      if (conflict) {
+        showToast('На жаль, цей час щойно зайняли. Оберіть інший слот.');
+        closeModal('bookingModal');
+        await loadClientSlots();
+        return;
+      }
+
+      let currentNailsUrl = null;
+      if (fileInput.files && fileInput.files[0]) {
+        currentNailsUrl = await uploadFileToStorage(fileInput.files[0], 'current-nails');
+        await sb.from('client_photos').insert({
+          telegram_id: currentUser.id,
+          photo_type: 'current',
+          image_url: currentNailsUrl,
+          caption: `Перед візитом (${formatUkrDate(selectedDate)})`
+        });
+      }
+
+      // Save phone & name to profile
+      await sb.from('profiles').update({
+        full_name: name,
+        phone: phone
+      }).eq('telegram_id', currentUser.id);
+      if (userProfile) {
+        userProfile.full_name = name;
+        userProfile.phone = phone;
+      }
+
+      const { error } = await sb.from('bookings').insert({
+        booking_date: selectedDate,
+        booking_time: selectedSlotTime,
+        service: selectedBookingService,
+        status: 'pending',
+        client_tg_id: currentUser.id,
+        client_name: name,
+        client_phone: phone,
+        current_nails_url: currentNailsUrl
+      });
+
+      if (error) throw error;
+
+      closeModal('bookingModal');
+      showToast('🟡 Заявку надіслано! Майстер звʼяжеться з вами для підтвердження.');
+      await loadClientSlots();
+      await loadMyProfileData();
+      if (isAdmin) {
+        await loadAdminSlots();
+        await loadAdminPending();
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Помилка при створенні заявки. Спробуйте ще раз.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🟡 Залишити заявку на цей час';
+    }
+  }
+
+  // ==================== GALLERY & MULTI-DESTINATION UPLOAD ====================
+  function setGalleryFilter(filter, btn) {
+    galleryFilter = filter;
+    document.querySelectorAll('#galleryFilters .pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    loadGallery();
+  }
+
+  async function loadGallery() {
+    const grid = document.getElementById('galleryGrid');
+    let query = sb
+      .from('gallery')
+      .select('*')
+      .eq('is_approved', true)
+      .order('created_at', { ascending: false })
+      .limit(60);
+
+    if (galleryFilter !== 'all') {
+      query = query.eq('service', galleryFilter);
+    }
+
+    const { data, error } = await query;
+    if (error || !data || data.length === 0) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">У галереї поки немає фото. Будьте першими — натисніть «+ Додати фото»!</div>';
+      return;
+    }
+
+    grid.innerHTML = '';
+    data.forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'photo-item';
+      card.innerHTML = `
+        <img src="${escapeHtml(item.image_url)}" alt="Робота" loading="lazy" />
+        <div class="photo-info">
+          <span class="photo-tag">${escapeHtml(item.service || 'Манікюр')}</span>
+          ${item.caption ? `<div class="photo-caption">${escapeHtml(item.caption)}</div>` : ''}
+          <div class="photo-author">👤 ${escapeHtml(item.author_name)}</div>
+        </div>
+      `;
+      card.querySelector('img').onclick = () => openLightbox(item.image_url, item.service || 'Робота студії', item.caption, item.author_name, item.id, 'gallery');
+      grid.appendChild(card);
+    });
+  }
+
+  function openUploadModal(sourceContext = 'gallery') {
+    document.getElementById('uploadPhotoFile').value = '';
+    document.getElementById('uploadPhotoPreview').style.display = 'none';
+    document.getElementById('uploadCaptionInput').value = '';
+
+    if (sourceContext === 'profile') {
+      document.getElementById('chkSaveProfile').checked = true;
+      document.getElementById('chkSaveGallery').checked = false;
+      document.getElementById('chkSendGroup').checked = false;
+    } else {
+      document.getElementById('chkSaveProfile').checked = true;
+      document.getElementById('chkSaveGallery').checked = true;
+      document.getElementById('chkSendGroup').checked = true;
+    }
+    openModal('uploadModal');
+  }
+
+  function selectUploadService(srv, btn) {
+    uploadService = srv;
+    document.getElementById('upSrvManicure').classList.remove('active');
+    document.getElementById('upSrvPedicure').classList.remove('active');
+    btn.classList.add('active');
+  }
+
+  async function submitPhotoUpload() {
+    const fileInput = document.getElementById('uploadPhotoFile');
+    const file = fileInput.files?.[0];
+    const saveProfile = document.getElementById('chkSaveProfile').checked;
+    const saveGallery = document.getElementById('chkSaveGallery').checked;
+    const sendGroup = document.getElementById('chkSendGroup').checked;
+    const caption = document.getElementById('uploadCaptionInput').value.trim();
+    const photoType = document.getElementById('uploadPhotoType').value;
+
+    if (!file) {
+      showToast('Оберіть фотографію для завантаження');
+      return;
+    }
+    if (!saveProfile && !saveGallery && !sendGroup) {
+      showToast('Оберіть хоча б один варіант, куди додати фото');
+      return;
+    }
+
+    const btn = document.getElementById('submitUploadBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Завантаження фото...';
+
+    try {
+      const publicUrl = await uploadFileToStorage(file, 'works');
+      const authorLabel = isAdmin ? 'Майстер студії 👑' : (userProfile?.full_name || currentUser.full_name);
+
+      if (saveProfile) {
+        await sb.from('client_photos').insert({
+          telegram_id: currentUser.id,
+          photo_type: photoType,
+          image_url: publicUrl,
+          caption: caption || null
+        });
+      }
+
+      if (saveGallery) {
+        await sb.from('gallery').insert({
+          author_tg_id: currentUser.id,
+          author_name: authorLabel,
+          service: uploadService,
+          image_url: publicUrl,
+          caption: caption || null,
+          is_approved: true
+        });
+      }
+
+      if (sendGroup) {
+        await sb.from('group_posts').insert({
+          author_name: authorLabel,
+          service: uploadService,
+          image_url: publicUrl,
+          caption: caption || null
+        });
+      }
+
+      closeModal('uploadModal');
+      showToast('✅ Фото успішно завантажено!');
+      await loadGallery();
+      await loadMyProfileData();
+    } catch (err) {
+      console.error(err);
+      showToast('Помилка завантаження фото. Перевірте інтернет.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '📤 Завантажити та поділитися';
+    }
+  }
+
+  function openLightbox(url, title, caption, author, itemId = null, sourceTable = null) {
+    document.getElementById('lbImage').src = url;
+    document.getElementById('lbTitle').textContent = title || 'Фото';
+    document.getElementById('lbMeta').innerHTML = `
+      ${caption ? `<div style="margin-bottom:4px;">${escapeHtml(caption)}</div>` : ''}
+      ${author ? `<div style="color:var(--muted); font-size:12px;">Автор: ${escapeHtml(author)}</div>` : ''}
+    `;
+
+    const actions = document.getElementById('lbActions');
+    actions.innerHTML = '';
+
+    if (itemId && sourceTable === 'gallery' && isAdmin) {
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn btn-red btn-sm';
+      delBtn.textContent = '🗑 Видалити з загальної галереї';
+      delBtn.onclick = async () => {
+        await sb.from('gallery').delete().eq('id', itemId);
+        closeModal('lightboxModal');
+        showToast('Фото видалено з галереї');
+        loadGallery();
+      };
+      actions.appendChild(delBtn);
+    }
+
+    if (itemId && sourceTable === 'client_photos') {
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn btn-gray btn-sm';
+      delBtn.textContent = '🗑 Видалити з мого альбому';
+      delBtn.onclick = async () => {
+        await sb.from('client_photos').delete().eq('id', itemId);
+        closeModal('lightboxModal');
+        showToast('Фото видалено з альбому');
+        loadMyProfileData();
+      };
+      actions.appendChild(delBtn);
+    }
+
+    openModal('lightboxModal');
+  }
+
+  // ==================== PROFILE ====================
+  async function loadMyProfileData() {
+    if (!userProfile) await syncUserProfile();
+
+    document.getElementById('profileNameDisplay').textContent = userProfile.full_name || currentUser.full_name;
+    document.getElementById('profileUsernameDisplay').textContent = userProfile.username ? `@${userProfile.username}` : `ID: ${currentUser.id}`;
+    document.getElementById('profNameInput').value = userProfile.full_name || '';
+    document.getElementById('profPhoneInput').value = userProfile.phone || '';
+
+    const avatarEl = document.getElementById('profileAvatar');
+    if (userProfile.avatar_url) {
+      avatarEl.innerHTML = `<img src="${escapeHtml(userProfile.avatar_url)}" style="width:100%;height:100%;object-fit:cover;" />`;
+    } else {
+      avatarEl.textContent = (userProfile.full_name || 'К')[0].toUpperCase();
+    }
+
+    // Load user bookings
+    const { data: myBookings } = await sb
+      .from('bookings')
+      .select('*')
+      .eq('client_tg_id', currentUser.id)
+      .order('booking_date', { ascending: false });
+
+    const confirmedCount = (myBookings || []).filter(b => b.status === 'confirmed').length;
+    document.getElementById('profileStatusBadge').innerHTML = confirmedCount > 0
+      ? `<span class="badge badge-regular">⭐ Постійний клієнт (${confirmedCount})</span>`
+      : `<span class="badge badge-new">🆕 Новий клієнт</span>`;
+
+    const listEl = document.getElementById('myBookingsList');
+    if (!myBookings || myBookings.length === 0) {
+      listEl.innerHTML = '<div class="empty-state">У вас поки немає записів</div>';
+    } else {
+      listEl.innerHTML = '';
+      myBookings.forEach((b) => {
+        let statusBadge = '';
+        if (b.status === 'pending') statusBadge = '<span class="legend-item l-yellow">🟡 Під питанням</span>';
+        if (b.status === 'confirmed') statusBadge = '<span class="legend-item l-red">🔴 Підтверджено ✅</span>';
+        if (b.status === 'cancelled') statusBadge = '<span class="legend-item l-gray">❌ Скасовано</span>';
+
+        const row = document.createElement('div');
+        row.className = 'booking-row';
+        row.innerHTML = `
+          <div class="booking-row-top">
+            <b>${formatUkrDate(b.booking_date)} о ${b.booking_time}</b>
+            ${statusBadge}
+          </div>
+          <div style="font-size:13px; margin-bottom:6px;">Процедура: <b>${escapeHtml(b.service)}</b></div>
+          ${(b.status === 'pending' || b.status === 'confirmed') ? `
+            <button class="btn btn-gray btn-sm" onclick="cancelOwnBooking('${b.id}')">Скасувати запис</button>
+          ` : ''}
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    // Load user personal photos
+    const { data: myPhotos } = await sb
+      .from('client_photos')
+      .select('*')
+      .eq('telegram_id', currentUser.id)
+      .order('created_at', { ascending: false });
+
+    const photosEl = document.getElementById('myPhotosGrid');
+    if (!myPhotos || myPhotos.length === 0) {
+      photosEl.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Особистий альбом порожній</div>';
+    } else {
+      photosEl.innerHTML = '';
+      myPhotos.forEach((p) => {
+        const typeLabel = p.photo_type === 'current' ? '🔍 До візиту' : '✨ Результат';
+        const card = document.createElement('div');
+        card.className = 'photo-item';
+        card.innerHTML = `
+          <img src="${escapeHtml(p.image_url)}" loading="lazy" />
+          <div class="photo-info">
+            <span class="photo-tag">${typeLabel}</span>
+            ${p.caption ? `<div class="photo-caption">${escapeHtml(p.caption)}</div>` : ''}
+          </div>
+        `;
+        card.querySelector('img').onclick = () => openLightbox(p.image_url, typeLabel, p.caption, 'Мій альбом', p.id, 'client_photos');
+        photosEl.appendChild(card);
+      });
+    }
+  }
+
+  async function saveProfileDetails() {
+    const full_name = document.getElementById('profNameInput').value.trim();
+    const phone = document.getElementById('profPhoneInput').value.trim();
+    if (!full_name) {
+      showToast('Введіть імʼя');
+      return;
+    }
+    await sb.from('profiles').update({ full_name, phone }).eq('telegram_id', currentUser.id);
+    userProfile.full_name = full_name;
+    userProfile.phone = phone;
+    showToast('✅ Профіль збережено');
+    loadMyProfileData();
+  }
+
+  async function handleAvatarUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    showToast('⏳ Оновлення фото профілю...');
+    try {
+      const url = await uploadFileToStorage(file, 'avatars');
+      await sb.from('profiles').update({ avatar_url: url }).eq('telegram_id', currentUser.id);
+      userProfile.avatar_url = url;
+      showToast('✅ Фото профілю оновлено');
+      loadMyProfileData();
+    } catch (e) {
+      showToast('Помилка завантаження фото');
+    }
+  }
+
+  async function cancelOwnBooking(bookingId) {
+    if (!confirm('Ви впевнені, що хочете скасувати цей запис?')) return;
+    await sb.from('bookings').update({ status: 'cancelled' }).eq('id', bookingId);
+    showToast('Запис скасовано');
+    loadMyProfileData();
+    loadClientSlots();
+  }
+
+  // ==================== ADMIN PANEL ====================
+  async function loadAdminSlots() {
+    if (!isAdmin) return;
+    document.getElementById('adminSelectedDateLabel').textContent = `Керування розкладом на ${formatUkrDate(adminSelectedDate)}`;
+
+    const { data: bookings } = await sb
+      .from('bookings')
+      .select('*')
+      .eq('booking_date', adminSelectedDate)
+      .neq('status', 'cancelled');
+
+    adminBookingsForDate = bookings || [];
+    const slots = studioSettings.work_slots || ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00'];
+    const list = document.getElementById('adminSlotsList');
+    list.innerHTML = '';
+
+    slots.forEach((time) => {
+      const slotItems = adminBookingsForDate.filter(b => b.booking_time === time);
+      const confirmed = slotItems.find(b => b.status === 'confirmed');
+      const blocked = slotItems.find(b => b.status === 'blocked');
+      const pendings = slotItems.filter(b => b.status === 'pending');
+
+      let badgeHtml = '<span class="legend-item l-green">🟢 Вільно</span>';
+      let summaryHtml = '<span style="color:var(--muted); font-size:12px;">Вільний слот</span>';
+
+      if (confirmed) {
+        badgeHtml = '<span class="legend-item l-red">🔴 Зайнято</span>';
+        summaryHtml = `<b>${escapeHtml(confirmed.client_name)}</b> • ${escapeHtml(confirmed.service)}<br><span style="font-size:12px; color:var(--muted);">📞 ${escapeHtml(confirmed.client_phone || 'без номера')}</span>`;
+      } else if (blocked) {
+        badgeHtml = '<span class="legend-item l-gray">⚫ Вихідний</span>';
+        summaryHtml = '<span style="color:var(--muted); font-size:12px;">Слот закрито майстром</span>';
+      } else if (pendings.length > 0) {
+        badgeHtml = `<span class="legend-item l-yellow">🟡 Під питанням (${pendings.length})</span>`;
+        summaryHtml = pendings.map(p => `<b>${escapeHtml(p.client_name)}</b> (${escapeHtml(p.service)}) • 📞 ${escapeHtml(p.client_phone || '')}`).join('<br>');
+      }
+
+      const row = document.createElement('div');
+      row.className = 'booking-row';
+      row.style.cursor = 'pointer';
+      row.innerHTML = `
+        <div class="booking-row-top">
+          <span style="font-size:16px; font-weight:800;">🕒 ${time}</span>
+          ${badgeHtml}
+        </div>
+        <div style="font-size:13px;">${summaryHtml}</div>
+      `;
+      row.onclick = () => openAdminSlotModal(time);
+      list.appendChild(row);
+    });
+  }
+
+  function openAdminSlotModal(time) {
+    adminActiveSlotTime = time;
+    document.getElementById('adminSlotTitle').textContent = `${formatUkrDate(adminSelectedDate)} • ${time}`;
+    document.getElementById('adminManualName').value = '';
+    document.getElementById('adminManualPhone').value = '';
+
+    const box = document.getElementById('adminExistingBookingsBox');
+    const slotItems = adminBookingsForDate.filter(b => b.booking_time === time);
+
+    if (slotItems.length === 0) {
+      box.innerHTML = '<div style="font-size:13px; color:var(--muted);">На цей час записів немає (🟢 Вільно).</div>';
+    } else {
+      box.innerHTML = '<div style="font-size:12px; font-weight:700; margin-bottom:6px;">Поточні записи на цей час:</div>';
+      slotItems.forEach((b) => {
+        const div = document.createElement('div');
+        div.className = 'booking-row';
+        const statusText = b.status === 'confirmed' ? '🔴 Зайнято' : b.status === 'pending' ? '🟡 Під питанням' : '⚫ Вихідний';
+        div.innerHTML = `
+          <div class="booking-row-top">
+            <b>${escapeHtml(b.client_name)}</b>
+            <span style="font-size:12px; font-weight:700;">${statusText}</span>
+          </div>
+          <div style="font-size:12px; margin-bottom:8px;">
+            Послуга: <b>${escapeHtml(b.service)}</b><br>
+            Телефон: <a href="tel:${escapeHtml(b.client_phone)}" style="color:var(--primary); font-weight:700;">${escapeHtml(b.client_phone || 'не вказано')}</a>
+          </div>
+          <div class="btn-row">
+            ${b.status === 'pending' ? `<button class="btn btn-green btn-sm" onclick="adminConfirmBooking('${b.id}', '${b.booking_date}', '${b.booking_time}')">✅ Підтвердити</button>` : ''}
+            ${b.client_tg_id ? `<button class="btn btn-soft btn-sm" onclick="openClientCard(${b.client_tg_id}, '${escapeHtml(b.client_name)}', '${escapeHtml(b.client_phone || '')}', '${escapeHtml(b.current_nails_url || '')}')">👤 Картка</button>` : ''}
+            <button class="btn btn-gray btn-sm" onclick="adminCancelSingleBooking('${b.id}')">❌ Скасувати</button>
+          </div>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    openModal('adminSlotModal');
+  }
+
+  // Admin priority booking: overrides any pending requests for that slot
+  async function adminForceBookSlot() {
+    const service = document.getElementById('adminManualService').value;
+    const name = document.getElementById('adminManualName').value.trim() || 'Запис по телефону';
+    const phone = document.getElementById('adminManualPhone').value.trim();
+
+    // Cancel any existing pending/confirmed/blocked on this exact slot (Admin has absolute priority)
+    await sb
+      .from('bookings')
+      .update({ status: 'cancelled' })
+      .eq('booking_date', adminSelectedDate)
+      .eq('booking_time', adminActiveSlotTime)
+      .in('status', ['pending', 'confirmed', 'blocked']);
+
+    const { error } = await sb.from('bookings').insert({
+      booking_date: adminSelectedDate,
+      booking_time: adminActiveSlotTime,
+      service,
+      status: 'confirmed',
+      client_tg_id: null,
+      client_name: name,
+      client_phone: phone
+    });
+
+    if (error) {
+      showToast('Помилка збереження запису');
+      return;
+    }
+
+    closeModal('adminSlotModal');
+    showToast('🔴 Час поставлено як «Зайнято»');
+    await loadAdminSlots();
+    await loadAdminPending();
+    await loadClientSlots();
+  }
+
+  async function adminConfirmBooking(bookingId, bDate, bTime) {
+    // Cancel competing pending bookings on the same slot
+    await sb
+      .from('bookings')
+      .update({ status: 'cancelled' })
+      .eq('booking_date', bDate)
+      .eq('booking_time', bTime)
+      .neq('id', bookingId)
+      .in('status', ['pending', 'confirmed', 'blocked']);
+
+    const { error } = await sb
+      .from('bookings')
+      .update({ status: 'confirmed' })
+      .eq('id', bookingId);
+
+    if (error) {
+      showToast('Помилка підтвердження');
+      return;
+    }
+
+    closeModal('adminSlotModal');
+    showToast('✅ Запис підтверджено (🔴 Зайнято)');
+    await loadAdminSlots();
+    await loadAdminPending();
+    await loadClientSlots();
+  }
+
+  async function adminCancelSingleBooking(bookingId) {
+    await sb.from('bookings').update({ status: 'cancelled' }).eq('id', bookingId);
+    closeModal('adminSlotModal');
+    showToast('Запис скасовано');
+    await loadAdminSlots();
+    await loadAdminPending();
+    await loadClientSlots();
+  }
+
+  async function adminBlockSlot() {
+    await sb
+      .from('bookings')
+      .update({ status: 'cancelled' })
+      .eq('booking_date', adminSelectedDate)
+      .eq('booking_time', adminActiveSlotTime)
+      .in('status', ['pending', 'confirmed', 'blocked']);
+
+    await sb.from('bookings').insert({
+      booking_date: adminSelectedDate,
+      booking_time: adminActiveSlotTime,
+      service: 'Вихідний',
+      status: 'blocked',
+      client_name: 'Вихідний час'
+    });
+
+    closeModal('adminSlotModal');
+    showToast('⚫ Час закрито як вихідний');
+    await loadAdminSlots();
+    await loadAdminPending();
+    await loadClientSlots();
+  }
+
+  async function adminFreeSlot() {
+    await sb
+      .from('bookings')
+      .update({ status: 'cancelled' })
+      .eq('booking_date', adminSelectedDate)
+      .eq('booking_time', adminActiveSlotTime)
+      .in('status', ['pending', 'confirmed', 'blocked']);
+
+    closeModal('adminSlotModal');
+    showToast('🟢 Час звільнено');
+    await loadAdminSlots();
+    await loadAdminPending();
+    await loadClientSlots();
+  }
+
+  async function toggleFullDayBlock() {
+    if (!confirm(`Закрити всі слоти на ${formatUkrDate(adminSelectedDate)} як вихідний день?`)) return;
+    const slots = studioSettings.work_slots || ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00'];
+
+    await sb
+      .from('bookings')
+      .update({ status: 'cancelled' })
+      .eq('booking_date', adminSelectedDate)
+      .in('status', ['pending', 'confirmed', 'blocked']);
+
+    const rows = slots.map(t => ({
+      booking_date: adminSelectedDate,
+      booking_time: t,
+      service: 'Вихідний',
+      status: 'blocked',
+      client_name: 'Вихідний день'
+    }));
+
+    await sb.from('bookings').insert(rows);
+    showToast('⚫ Весь день закрито як вихідний');
+    await loadAdminSlots();
+    await loadAdminPending();
+    await loadClientSlots();
+  }
+
+  async function loadAdminPending() {
+    if (!isAdmin) return;
+    const { data: pendings } = await sb
+      .from('bookings')
+      .select('*')
+      .eq('status', 'pending')
+      .order('booking_date', { ascending: true })
+      .order('booking_time', { ascending: true });
+
+    const count = (pendings || []).length;
+    document.getElementById('pendingSubCount').textContent = count;
+    const badge = document.getElementById('navPendingBadge');
+    if (count > 0) {
+      badge.textContent = count;
+      badge.style.display = 'inline-block';
+    } else {
+      badge.style.display = 'none';
+    }
+
+    const list = document.getElementById('adminPendingList');
+    if (count === 0) {
+      list.innerHTML = '<div class="empty-state">Усі заявки опрацьовано 🎉</div>';
+      return;
+    }
+
+    list.innerHTML = '';
+    pendings.forEach((p) => {
+      const card = document.createElement('div');
+      card.className = 'booking-row';
+      card.innerHTML = `
+        <div class="booking-row-top">
+          <b>${formatUkrDate(p.booking_date)} о ${p.booking_time}</b>
+          <span class="legend-item l-yellow">🟡 Очікує</span>
+        </div>
+        <div style="font-size:13px; margin-bottom:8px;">
+          Клієнт: <b>${escapeHtml(p.client_name)}</b><br>
+          Послуга: <b>${escapeHtml(p.service)}</b><br>
+          Телефон: <a href="tel:${escapeHtml(p.client_phone)}" style="color:var(--primary); font-weight:700;">📞 ${escapeHtml(p.client_phone || 'не вказано')}</a>
+        </div>
+        ${p.current_nails_url ? `<img src="${escapeHtml(p.current_nails_url)}" class="preview-thumb" style="margin-bottom:8px; cursor:pointer;" onclick="openLightbox('${escapeHtml(p.current_nails_url)}', 'Фото нігтів клієнта', '${escapeHtml(p.client_name)}', '')" />` : ''}
+        <div class="btn-row">
+          <button class="btn btn-green btn-sm" onclick="adminConfirmBooking('${p.id}', '${p.booking_date}', '${p.booking_time}')">✅ Підтвердити</button>
+          ${p.client_tg_id ? `<button class="btn btn-soft btn-sm" onclick="openClientCard(${p.client_tg_id}, '${escapeHtml(p.client_name)}', '${escapeHtml(p.client_phone || '')}', '${escapeHtml(p.current_nails_url || '')}')">👤 Картка</button>` : ''}
+          <button class="btn btn-red btn-sm" onclick="adminCancelSingleBooking('${p.id}')">❌ Відхилити</button>
+        </div>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  // Admin Client Dossier Card
+  async function openClientCard(clientTgId, fallbackName, fallbackPhone, bookingPhotoUrl) {
+    openModal('clientCardModal');
+    const content = document.getElementById('clientCardContent');
+    content.innerHTML = '<div class="empty-state">Завантаження профілю клієнта...</div>';
+
+    const [{ data: prof }, { data: history }, { data: photos }] = await Promise.all([
+      sb.from('profiles').select('*').eq('telegram_id', clientTgId).maybeSingle(),
+      sb.from('bookings').select('*').eq('client_tg_id', clientTgId).eq('status', 'confirmed'),
+      sb.from('client_photos').select('*').eq('telegram_id', clientTgId).order('created_at', { ascending: false }).limit(8)
+    ]);
+
+    const visitsCount = (history || []).length;
+    const statusBadge = visitsCount > 0
+      ? `<span class="badge badge-regular">⭐ Постійний клієнт (${visitsCount} віз.)</span>`
+      : `<span class="badge badge-new">🆕 Новий клієнт</span>`;
+
+    const name = prof?.full_name || fallbackName || 'Клієнт';
+    const phone = prof?.phone || fallbackPhone || '';
+    const username = prof?.username || '';
+    const avatarHtml = prof?.avatar_url
+      ? `<img src="${escapeHtml(prof.avatar_url)}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--primary);" />`
+      : `<div class="avatar-img" style="width:64px;height:64px;">${escapeHtml(name[0] || 'К')}</div>`;
+
+    const tgLink = username ? `https://t.me/${username}` : `tg://user?id=${clientTgId}`;
+
+    let photosHtml = '';
+    if (photos && photos.length > 0) {
+      photosHtml = `
+        <div style="font-size:12px; font-weight:700; margin:12px 0 6px;">📸 Фото клієнта (До / Після):</div>
+        <div class="photo-grid">
+          ${photos.map(ph => `
+            <div class="photo-item">
+              <img src="${escapeHtml(ph.image_url)}" onclick="openLightbox('${escapeHtml(ph.image_url)}', '${ph.photo_type === 'current' ? 'До візиту' : 'Результат'}', '${escapeHtml(ph.caption || '')}', '${escapeHtml(name)}')" />
+              <div class="photo-info"><span class="photo-tag">${ph.photo_type === 'current' ? '🔍 Поточний' : '✨ Готовий'}</span></div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else if (bookingPhotoUrl) {
+      photosHtml = `
+        <div style="font-size:12px; font-weight:700; margin:12px 0 6px;">📸 Фото нігтів до запису:</div>
+        <img src="${escapeHtml(bookingPhotoUrl)}" class="preview-thumb" />
+      `;
+    }
+
+    content.innerHTML = `
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+        ${avatarHtml}
+        <div>
+          <div style="font-size:16px; font-weight:800;">${escapeHtml(name)}</div>
+          ${username ? `<div style="font-size:12px; color:var(--muted);">@${escapeHtml(username)}</div>` : ''}
+          <div style="margin-top:4px;">${statusBadge}</div>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:12px;">
+        ${phone ? `<a href="tel:${escapeHtml(phone)}" class="btn btn-green btn-sm">📞 ${escapeHtml(phone)}</a>` : ''}
+        <a href="${tgLink}" target="_blank" class="btn btn-soft btn-sm">💬 Написати в TG</a>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">📝 Приватні нотатки майстра (бачите лише ви)</label>
+        <textarea id="adminClientNoteInput" class="textarea" rows="3" placeholder="Форма нігтів, улюблений колір, особливості кутикули...">${escapeHtml(prof?.admin_notes || '')}</textarea>
+        <button class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="saveAdminClientNote(${clientTgId})">💾 Зберегти нотатку</button>
+      </div>
+
+      ${photosHtml}
+    `;
+  }
+
+  async function saveAdminClientNote(clientTgId) {
+    const note = document.getElementById('adminClientNoteInput').value.trim();
+    await sb.from('profiles').update({ admin_notes: note }).eq('telegram_id', clientTgId);
+    showToast('✅ Нотатку збережено');
+  }
+
+  async function saveStudioSettings() {
+    const address = document.getElementById('setAddress').value.trim() || 'м. Вишневе';
+    const groupUrl = document.getElementById('setGroupUrl').value.trim();
+    const pMan = document.getElementById('setPriceManicure').value.trim() || 'від 600 грн';
+    const pPed = document.getElementById('setPricePedicure').value.trim() || 'від 750 грн';
+    const pCom = document.getElementById('setPriceComplex').value.trim() || 'від 1250 грн';
+    const slotsRaw = document.getElementById('setWorkSlots').value;
+    const slotsArr = slotsRaw.split(',').map(s => s.trim()).filter(Boolean);
+
+    const payload = {
+      id: 1,
+      studio_address: address,
+      group_invite_url: groupUrl,
+      price_manicure: pMan,
+      price_pedicure: pPed,
+      price_complex: pCom,
+      work_slots: slotsArr.length > 0 ? slotsArr : ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00']
+    };
+
+    const { error } = await sb.from('studio_settings').upsert(payload);
+    if (error) {
+      showToast('Помилка збереження налаштувань');
+      return;
+    }
+
+    showToast('✅ Налаштування оновлено');
+    await loadStudioSettings();
+    await loadClientSlots();
+    await loadAdminSlots();
+  }
+
+  // Start app
+  initApp();
+</script>
+</body>
+</html>
